@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta de Memorias Digitales - Grupo 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --neon-blue:#00d4ff;
+  --neon-purple:#b347ff;
+  --neon-pink:#ff2d7a;
+  --neon-green:#00ff94;
+  --bg-deep:#04030f;
+  --bg-mid:#080720;
+  --bg-card:#0d0d2e;
+  --bg-card2:#120d30;
+  --text-main:#e8eaff;
+  --text-dim:#8890bb;
+  --border-glow:rgba(0,212,255,0.3);
+}
+html,body{min-height:100%;font-family:'Exo 2',sans-serif;background:var(--bg-deep);color:var(--text-main);overflow-x:hidden}
+
+/* Animated BG */
+.bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.circuit-svg{width:100%;height:100%;opacity:0.07}
+
+/* Main wrapper */
+#app{position:relative;z-index:1;min-height:100vh}
+
+/* ===== SCREEN SYSTEM ===== */
+.screen{display:none;min-height:100vh;padding:20px;justify-content:center;align-items:center;flex-direction:column}
+.screen.active{display:flex}
+
+/* ===== WELCOME SCREEN ===== */
+#welcome-screen{background:transparent}
+.welcome-card{
+  background:linear-gradient(135deg,rgba(13,13,46,0.95),rgba(18,13,48,0.95));
+  border:1px solid rgba(0,212,255,0.25);
+  border-radius:24px;
+  padding:48px 40px;
+  max-width:520px;
+  width:100%;
+  text-align:center;
+  box-shadow:0 0 60px rgba(0,212,255,0.1),0 0 120px rgba(179,71,255,0.08);
+  animation:fadeInUp 0.8s ease;
+}
+.chip-label{
+  display:inline-block;
+  background:rgba(0,212,255,0.1);
+  border:1px solid rgba(0,212,255,0.3);
+  border-radius:100px;
+  padding:6px 18px;
+  font-size:11px;
+  letter-spacing:2px;
+  color:var(--neon-blue);
+  font-family:'Orbitron',sans-serif;
+  text-transform:uppercase;
+  margin-bottom:24px;
+}
+.welcome-title{
+  font-family:'Orbitron',sans-serif;
+  font-size:clamp(26px,5vw,38px);
+  font-weight:900;
+  line-height:1.1;
+  margin-bottom:8px;
+  background:linear-gradient(135deg,#fff 0%,var(--neon-blue) 50%,var(--neon-purple) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.welcome-sub{font-size:14px;color:var(--text-dim);margin-bottom:32px;line-height:1.6}
+.btn-start{
+  width:100%;padding:16px;
+  background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+  border:none;border-radius:12px;
+  font-family:'Orbitron',sans-serif;
+  font-size:14px;font-weight:700;
+  color:#fff;letter-spacing:2px;
+  cursor:pointer;transition:all 0.3s;
+  text-transform:uppercase;
+  box-shadow:0 0 30px rgba(0,212,255,0.3);
+}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 0 50px rgba(0,212,255,0.5)}
+.btn-start:active{transform:translateY(0)}
+
+/* ===== GAME SCREEN ===== */
+#game-screen{align-items:stretch;padding:0}
+.game-layout{display:grid;grid-template-columns:1fr;min-height:100vh;width:100%}
+@media(min-width:900px){.game-layout{grid-template-columns:1fr 420px}}
+
+/* Left panel - roulette */
+.roulette-panel{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:30px 20px;
+  background:var(--bg-deep);
+  border-right:1px solid rgba(0,212,255,0.1);
+}
+.player-banner{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(0,212,255,0.06);
+  border:1px solid rgba(0,212,255,0.15);
+  border-radius:100px;padding:8px 20px;
+  margin-bottom:28px;font-size:14px;
+  color:var(--text-dim);
+}
+.player-banner strong{color:var(--neon-blue);font-weight:600}
+.score-badge{
+  background:rgba(0,255,148,0.1);
+  border:1px solid rgba(0,255,148,0.3);
+  border-radius:100px;padding:4px 14px;
+  font-size:12px;color:var(--neon-green);
+  font-family:'Orbitron',sans-serif;font-weight:700;
+  margin-left:8px;
+}
+.roulette-title{
+  font-family:'Orbitron',sans-serif;
+  font-size:13px;letter-spacing:3px;
+  color:var(--text-dim);text-transform:uppercase;
+  margin-bottom:16px;
+}
+.roulette-container{position:relative;width:340px;height:340px;margin:0 auto 28px}
+@media(max-width:500px){.roulette-container{width:280px;height:280px}}
+
+.roulette-wrap{position:relative;width:100%;height:100%}
+#roulette-canvas{border-radius:50%;display:block;filter:drop-shadow(0 0 20px rgba(0,212,255,0.35))}
+
+.spin-center-btn{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:70px;height:70px;border-radius:50%;
+  background:var(--bg-deep);
+  border:3px solid var(--neon-blue);
+  cursor:pointer;font-family:'Orbitron',sans-serif;
+  font-size:9px;letter-spacing:1px;color:var(--neon-blue);
+  font-weight:700;text-transform:uppercase;
+  box-shadow:0 0 20px rgba(0,212,255,0.4),inset 0 0 20px rgba(0,212,255,0.05);
+  transition:all 0.3s;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  gap:4px;z-index:10;
+}
+.spin-center-btn:hover{box-shadow:0 0 40px rgba(0,212,255,0.7),inset 0 0 20px rgba(0,212,255,0.15)}
+.spin-center-btn.spinning{cursor:not-allowed;opacity:0.7;border-color:var(--text-dim)}
+.spin-center-btn .btn-icon{font-size:18px}
+
+.roulette-pointer{
+  position:absolute;top:-10px;left:50%;transform:translateX(-50%);
+  width:0;height:0;
+  border-left:12px solid transparent;
+  border-right:12px solid transparent;
+  border-top:28px solid var(--neon-blue);
+  filter:drop-shadow(0 0 8px var(--neon-blue));
+  z-index:20;
+}
+
+.progress-bar-wrap{width:100%;max-width:340px;margin-bottom:16px}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text-dim);margin-bottom:6px}
+.progress-track{height:6px;background:rgba(255,255,255,0.06);border-radius:100px;overflow:hidden}
+.progress-fill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--neon-blue),var(--neon-purple));transition:width 0.6s ease;box-shadow:0 0 8px var(--neon-blue)}
+
+.questions-counter{
+  font-family:'Orbitron',sans-serif;font-size:12px;
+  color:var(--text-dim);letter-spacing:2px;
+}
+.questions-counter span{color:var(--neon-blue);font-size:18px;font-weight:700}
+
+/* Right panel - question */
+.question-panel{
+  display:flex;flex-direction:column;
+  background:var(--bg-mid);padding:32px 28px;
+  overflow-y:auto;
+}
+.question-panel-inner{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:520px;margin:0 auto;width:100%}
+.q-placeholder{
+  text-align:center;padding:40px 20px;
+  border:2px dashed rgba(0,212,255,0.15);
+  border-radius:20px;
+}
+.q-placeholder .icon{font-size:48px;margin-bottom:16px;opacity:0.3}
+.q-placeholder p{color:var(--text-dim);font-size:15px;line-height:1.6}
+
+.question-card{
+  background:linear-gradient(135deg,rgba(13,13,46,0.9),rgba(18,13,48,0.9));
+  border:1px solid rgba(0,212,255,0.2);
+  border-radius:20px;padding:28px;
+  animation:fadeInUp 0.4s ease;
+  box-shadow:0 0 40px rgba(0,212,255,0.06);
+}
+.q-number{
+  font-size:11px;letter-spacing:2px;color:var(--neon-purple);
+  font-family:'Orbitron',sans-serif;text-transform:uppercase;margin-bottom:14px;
+}
+.q-text{font-size:17px;font-weight:500;line-height:1.6;margin-bottom:24px;color:var(--text-main)}
+.options-list{display:flex;flex-direction:column;gap:12px}
+
+.opt-btn{
+  display:flex;align-items:center;gap:14px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(0,212,255,0.15);
+  border-radius:12px;padding:14px 18px;
+  cursor:pointer;transition:all 0.25s;
+  text-align:left;color:var(--text-main);
+  font-family:'Exo 2',sans-serif;font-size:15px;
+  line-height:1.4;
+}
+.opt-btn:hover:not(:disabled){background:rgba(0,212,255,0.08);border-color:rgba(0,212,255,0.4);transform:translateX(4px)}
+.opt-letter{
+  width:32px;height:32px;border-radius:8px;
+  background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.25);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;
+  color:var(--neon-blue);flex-shrink:0;transition:all 0.25s;
+}
+.opt-btn.correct{background:rgba(0,255,148,0.1);border-color:var(--neon-green);animation:pulseGreen 0.5s ease}
+.opt-btn.correct .opt-letter{background:var(--neon-green);color:#000;border-color:var(--neon-green)}
+.opt-btn.wrong{background:rgba(255,45,122,0.1);border-color:var(--neon-pink);animation:pulseRed 0.5s ease}
+.opt-btn.wrong .opt-letter{background:var(--neon-pink);color:#fff;border-color:var(--neon-pink)}
+.opt-btn:disabled{cursor:not-allowed;opacity:0.7}
+
+.feedback-banner{
+  margin-top:20px;padding:14px 18px;border-radius:12px;
+  font-weight:500;font-size:15px;display:none;
+  animation:fadeInUp 0.3s ease;
+  line-height:1.5;
+}
+.feedback-banner.show{display:block}
+.feedback-banner.correct{background:rgba(0,255,148,0.1);border:1px solid rgba(0,255,148,0.3);color:var(--neon-green)}
+.feedback-banner.wrong{background:rgba(255,45,122,0.1);border:1px solid rgba(255,45,122,0.3);color:var(--neon-pink)}
+
+.btn-next{
+  margin-top:20px;padding:13px 24px;
+  background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+  border:none;border-radius:10px;
+  font-family:'Orbitron',sans-serif;font-size:12px;
+  font-weight:700;letter-spacing:1.5px;color:#fff;
+  cursor:pointer;transition:all 0.3s;display:none;
+  text-transform:uppercase;
+  box-shadow:0 0 20px rgba(0,212,255,0.3);
+  align-self:flex-end;
+}
+.btn-next.show{display:block}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 0 40px rgba(0,212,255,0.5)}
+
+/* ===== RESULT SCREEN ===== */
+#result-screen{background:transparent}
+.result-card{
+  background:linear-gradient(135deg,rgba(13,13,46,0.97),rgba(18,13,48,0.97));
+  border:1px solid rgba(0,212,255,0.25);
+  border-radius:28px;padding:48px 40px;
+  max-width:580px;width:100%;text-align:center;
+  box-shadow:0 0 80px rgba(0,212,255,0.12),0 0 160px rgba(179,71,255,0.08);
+  animation:fadeInUp 0.8s ease;
+}
+.trophy{font-size:72px;margin-bottom:20px;display:block;animation:bounce 1s ease 0.5s both}
+.result-title{
+  font-family:'Orbitron',sans-serif;
+  font-size:clamp(22px,4vw,32px);font-weight:900;
+  margin-bottom:8px;
+  background:linear-gradient(135deg,#fff 0%,var(--neon-blue) 60%,var(--neon-purple) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.result-player-name{font-size:15px;color:var(--text-dim);margin-bottom:32px}
+.result-player-name strong{color:var(--neon-blue)}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px}
+.stat-card{
+  background:rgba(0,212,255,0.04);
+  border:1px solid rgba(0,212,255,0.12);
+  border-radius:14px;padding:18px 14px;
+}
+.stat-val{font-family:'Orbitron',sans-serif;font-size:28px;font-weight:700;line-height:1}
+.stat-val.blue{color:var(--neon-blue)}
+.stat-val.green{color:var(--neon-green)}
+.stat-val.pink{color:var(--neon-pink)}
+.stat-val.purple{color:var(--neon-purple)}
+.stat-label{font-size:12px;color:var(--text-dim);margin-top:6px;line-height:1.3}
+.motivator{
+  background:rgba(0,212,255,0.06);
+  border:1px solid rgba(0,212,255,0.15);
+  border-radius:14px;padding:20px;
+  font-size:15px;line-height:1.6;color:var(--text-main);
+  margin-bottom:28px;font-style:italic;
+}
+.btn-replay{
+  padding:15px 40px;
+  background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+  border:none;border-radius:12px;
+  font-family:'Orbitron',sans-serif;font-size:13px;
+  font-weight:700;letter-spacing:2px;color:#fff;
+  cursor:pointer;transition:all 0.3s;text-transform:uppercase;
+  box-shadow:0 0 30px rgba(0,212,255,0.4);
+}
+.btn-replay:hover{transform:translateY(-3px);box-shadow:0 0 60px rgba(0,212,255,0.6)}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulseGreen{0%,100%{box-shadow:none}50%{box-shadow:0 0 30px rgba(0,255,148,0.5)}}
+@keyframes pulseRed{0%,100%{box-shadow:none}50%{box-shadow:0 0 30px rgba(255,45,122,0.5)}}
+@keyframes bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes spinWheel{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes glowPulse{0%,100%{opacity:0.07}50%{opacity:0.14}}
+.circuit-svg{animation:glowPulse 4s ease-in-out infinite}
+
+/* Toast */
+.toast{
+  position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-100px);
+  background:rgba(13,13,46,0.95);border:1px solid rgba(0,212,255,0.3);
+  border-radius:100px;padding:12px 24px;font-size:14px;
+  color:var(--text-main);z-index:9999;transition:transform 0.4s ease;
+  box-shadow:0 0 30px rgba(0,212,255,0.2);white-space:nowrap;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- Background SVG -->
+<div class="bg-canvas">
+<svg class="circuit-svg" viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#00d4ff" stroke-width="0.5"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#grid)"/>
+  <g stroke="#00d4ff" stroke-width="1.5" fill="none" opacity="0.6">
+    <polyline points="100,50 100,150 300,150 300,250 500,250"/>
+    <polyline points="700,50 700,200 900,200 900,350 1100,350"/>
+    <polyline points="200,400 400,400 400,550 600,550 600,700"/>
+    <polyline points="1000,100 1200,100 1200,300 1000,300 1000,500"/>
+    <polyline points="50,600 250,600 250,800 450,800"/>
+    <polyline points="800,500 1000,500 1000,700 1200,700"/>
+    <polyline points="300,700 300,850 600,850 600,750 800,750"/>
+  </g>
+  <g fill="#b347ff" opacity="0.8">
+    <circle cx="100" cy="150" r="5"/><circle cx="300" cy="150" r="5"/>
+    <circle cx="300" cy="250" r="5"/><circle cx="700" cy="200" r="5"/>
+    <circle cx="900" cy="200" r="5"/><circle cx="900" cy="350" r="5"/>
+    <circle cx="400" cy="400" r="5"/><circle cx="400" cy="550" r="5"/>
+    <circle cx="1000" cy="300" r="5"/><circle cx="1000" cy="500" r="5"/>
+    <circle cx="250" cy="600" r="5"/><circle cx="250" cy="800" r="5"/>
+    <circle cx="1000" cy="700" r="5"/><circle cx="800" cy="750" r="5"/>
+  </g>
+  <g stroke="#00d4ff" stroke-width="1" fill="rgba(0,212,255,0.04)" opacity="0.7">
+    <rect x="440" y="220" width="80" height="60" rx="4"/>
+    <rect x="880" y="320" width="80" height="60" rx="4"/>
+    <rect x="560" y="520" width="80" height="60" rx="4"/>
+    <rect x="980" y="460" width="80" height="60" rx="4"/>
+  </g>
+  <g fill="#00d4ff" font-size="9" font-family="monospace" opacity="0.35">
+    <text x="30" y="200">10110</text><text x="1300" y="350">01101</text>
+    <text x="650" y="820">11001</text><text x="1100" y="150">00110</text>
+    <text x="500" y="450">10010</text><text x="150" y="750">11100</text>
+  </g>
+</svg>
+</div>
+
+<div id="app">
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- WELCOME SCREEN -->
+<div class="screen active" id="welcome-screen">
+  <div class="welcome-card">
+    <div class="chip-label">🎓 Grupo 3 · Arquitectura de Computadores</div>
+    <h1 class="welcome-title">Ruleta de<br>Memorias Digitales</h1>
+    <p class="welcome-sub">Pon a prueba tus conocimientos sobre memorias digitales, clasificación RAM/ROM, direccionamiento y más. ¡10 preguntas, un solo intento cada una!</p>
+    <button class="btn-start" id="btn-start">⚡ Iniciar Juego</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen" id="game-screen">
+  <div class="game-layout">
+    <div class="roulette-panel">
+      <div class="player-banner">
+        🎮 <span>Jugando: <strong id="display-name">Estudiante</strong></span>
+        <span class="score-badge" id="live-score">0 pts</span>
+      </div>
+      <div class="roulette-title">Gira la ruleta</div>
+      <div class="roulette-container">
+        <div class="roulette-pointer"></div>
+        <div class="roulette-wrap">
+          <canvas id="roulette-canvas" width="340" height="340"></canvas>
+          <button class="spin-center-btn" id="spin-btn">
+            <span class="btn-icon">🎯</span>
+            <span>GIRAR</span>
+          </button>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label">
+          <span>Progreso</span>
+          <span id="progress-text">0 / 10 completadas</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="questions-counter">
+        <span id="q-remain">10</span> preguntas disponibles
+      </div>
+    </div>
+    <div class="question-panel">
+      <div class="question-panel-inner" id="question-panel-inner">
+        <div class="q-placeholder" id="q-placeholder">
+          <div class="icon">🎲</div>
+          <p><strong>¡Gira la ruleta!</strong><br>Presiona el botón GIRAR y aparecerá una pregunta aleatoria sobre memorias digitales.</p>
+        </div>
+        <div class="question-card" id="question-card" style="display:none">
+          <div class="q-number" id="q-number">Pregunta</div>
+          <div class="q-text" id="q-text"></div>
+          <div class="options-list" id="options-list"></div>
+          <div class="feedback-banner" id="feedback-banner"></div>
+          <button class="btn-next" id="btn-next">Continuar →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div class="screen" id="result-screen">
+  <div class="result-card">
+    <span class="trophy" id="trophy-emoji">🏆</span>
+    <h2 class="result-title" id="result-title">¡Juego Completado!</h2>
+    <p class="result-player-name">Resultado de <strong id="result-name">Estudiante</strong></p>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-val blue" id="res-score">0</div>
+        <div class="stat-label">Puntuación final</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val purple" id="res-pct">0%</div>
+        <div class="stat-label">Porcentaje de aciertos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val green" id="res-correct">0</div>
+        <div class="stat-label">Respuestas correctas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val pink" id="res-wrong">0</div>
+        <div class="stat-label">Respuestas incorrectas</div>
+      </div>
+    </div>
+    <div class="motivator" id="motivator-msg"></div>
+    <button class="btn-replay" id="btn-replay">🔄 Volver a Jugar</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ==================== PREGUNTAS CORREGIDAS - RESPUESTAS MEZCLADAS (A, B, C) ====================
+const QUESTIONS = [
+  {
+    q: "¿Cuál es la función principal de una memoria digital en un computador?",
+    opts: [
+      "Almacenar y recuperar información en formato binario para el procesador",
+      "Procesar datos matemáticos y lógicos",
+      "Mostrar información en la pantalla del usuario"
+    ],
+    ans: 0,  // Respuesta A
+    exp: "La memoria digital almacena datos en formato binario (0s y 1s) y permite al procesador acceder a ellos cuando los necesita."
+  },
+  {
+    q: "¿Qué diferencia principal existe entre una memoria RAM y un registro del procesador?",
+    opts: [
+      "La RAM tiene mayor capacidad pero es más lenta; los registros son muy pequeños pero extremadamente rápidos",
+      "La RAM es más rápida que los registros y tiene mayor capacidad",
+      "Los registros son memorias permanentes y la RAM es volátil"
+    ],
+    ans: 0,  // Respuesta A
+    exp: "Los registros están dentro del CPU y son ultrarrápidos pero muy pequeños (pocos bytes). La RAM tiene mucha más capacidad pero mayor tiempo de acceso."
+  },
+  {
+    q: "¿Cuál de las siguientes afirmaciones sobre la memoria SRAM es CORRECTA?",
+    opts: [
+      "Es más lenta que la DRAM y necesita refresco periódico",
+      "Es más rápida que la DRAM y no necesita refresco periódico",
+      "Es volátil y solo se puede escribir una vez"
+    ],
+    ans: 1,  // Respuesta B (cambiada)
+    exp: "SRAM (Static RAM) es más rápida que DRAM, no necesita refresco porque usa flip-flops, pero es más cara. Se usa en cachés del CPU."
+  },
+  {
+    q: "¿Qué características tiene la memoria ROM?",
+    opts: [
+      "Es volátil y se puede escribir y borrar muchas veces",
+      "Es no volátil y generalmente solo se puede leer",
+      "Es ultrarrápida y se usa como memoria principal del sistema"
+    ],
+    ans: 1,  // Respuesta B
+    exp: "ROM significa Read Only Memory (Memoria de Solo Lectura). Es no volátil, conserva los datos al apagar el equipo, y normalmente solo se puede leer."
+  },
+  {
+    q: "¿Qué es la memoria Flash y para qué se usa comúnmente?",
+    opts: [
+      "Memoria volátil usada como memoria RAM principal del computador",
+      "Memoria de solo lectura que no puede modificarse nunca",
+      "Memoria no volátil que permite borrado y escritura eléctrica, usada en USBs y SSDs"
+    ],
+    ans: 2,  // Respuesta C (cambiada)
+    exp: "Flash es no volátil (mantiene datos sin energía), permite reescritura eléctrica y se usa en memorias USB, tarjetas SD y discos SSD."
+  },
+  {
+    q: "¿Qué significa el 'ancho de palabra' en una memoria?",
+    opts: [
+      "La cantidad de bits que se pueden leer o escribir en una sola operación",
+      "La cantidad total de bytes que puede almacenar la memoria",
+      "El tiempo que tarda en responder a una petición de lectura"
+    ],
+    ans: 0,  // Respuesta A
+    exp: "El ancho de palabra indica cuántos bits se transfieren en cada acceso. Por ejemplo, una memoria de 8 bits entrega 1 byte por operación."
+  },
+  {
+    q: "Si una memoria tiene 8 líneas de dirección (bits de direccionamiento), ¿cuántas posiciones puede direccionar como máximo?",
+    opts: [
+      "8 posiciones",
+      "256 posiciones (2⁸ = 256)",
+      "64 posiciones"
+    ],
+    ans: 1,  // Respuesta B
+    exp: "Con N bits de dirección puedes direccionar 2ᴺ posiciones. Con 8 bits: 2⁸ = 256 posiciones de memoria distintas."
+  },
+  {
+    q: "¿Cuál es la función del bus de direcciones (Address Bus) en la estructura de una memoria?",
+    opts: [
+      "Transporta los datos entre la memoria y el procesador",
+      "Especifica qué posición de memoria se quiere leer o escribir",
+      "Lleva la corriente eléctrica para alimentar la memoria"
+    ],
+    ans: 1,  // Respuesta B
+    exp: "El bus de direcciones lleva la dirección de la celda de memoria que el procesador quiere acceder. La memoria selecciona esa posición."
+  },
+  {
+    q: "En Verilog, la línea 'reg [7:0] mem [0:255];' ¿qué tipo de memoria representa?",
+    opts: [
+      "8 posiciones, cada una de 256 bits",
+      "256 posiciones, cada una de 8 bits (256 bytes en total)",
+      "Una memoria ROM de 256 bytes que no se puede escribir"
+    ],
+    ans: 1,  // Respuesta B
+    exp: "[7:0] son 8 bits por posición, y [0:255] son 256 posiciones. Total: 256 × 8 bits = 256 bytes de memoria RAM."
+  },
+  {
+    q: "¿Cuál es la fórmula correcta para calcular la capacidad total en bits de una memoria?",
+    opts: [
+      "Capacidad (bits) = N × W",
+      "Capacidad (bits) = 2ᴺ + W",
+      "Capacidad (bits) = 2ᴺ × W"
+    ],
+    ans: 2,  // Respuesta C
+    exp: "Primero calculas cuántas posiciones hay (2ᴺ) y las multiplicas por el ancho de palabra (bits por posición). Ejemplo: 10 bits + ancho 8 = 1024 × 8 = 8192 bits."
+  }
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────
+let playerName = 'Estudiante';
+let availableIdxs = [];
+let answeredCount = 0;
+let score = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let spinning = false;
+let answered = false;
+let currentQuestion = null;
+let currentAngle = 0;
+
+// ─── CANVAS ROULETTE ──────────────────────────────────────────────────────
+const COLORS = [
+  ['#0d0f3f','#00d4ff'],['#1a0535','#b347ff'],['#041a2e','#00b4ff'],
+  ['#25053a','#ff2d7a'],['#041f1a','#00ff94'],['#1e0428','#c87fff'],
+  ['#031820','#00e5ff'],['#1a1035','#7c3fff'],['#021512','#40ffb0'],
+  ['#1f0022','#ff50c0']
+];
+
+let canvas, ctx;
+
+function drawRoulette(){
+  if(!canvas) return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const cx=canvas.width/2,cy=canvas.height/2,r=cx-6;
+  const n=availableIdxs.length;
+
+  if(n===0){
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.fillStyle='rgba(13,13,46,0.9)';ctx.fill();
+    ctx.strokeStyle='rgba(0,212,255,0.3)';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='rgba(0,212,255,0.5)';
+    ctx.font=`bold 14px 'Orbitron',sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('¡Completada!',cx,cy);
+    return;
+  }
+
+  const slice=(Math.PI*2)/n;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(currentAngle);
+
+  for(let i=0;i<n;i++){
+    const startA=i*slice-Math.PI/2,endA=startA+slice;
+    const ci=availableIdxs[i]%10;
+    const [bg,fg]=COLORS[ci];
+
+    ctx.beginPath();ctx.moveTo(0,0);
+    ctx.arc(0,0,r,startA,endA);ctx.closePath();
+    ctx.fillStyle=bg;ctx.fill();
+    ctx.strokeStyle='rgba(0,212,255,0.15)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,r,startA,endA);
+    ctx.strokeStyle=fg+'44';ctx.lineWidth=4;ctx.stroke();
+
+    ctx.save();
+    const midA=startA+slice/2;
+    ctx.rotate(midA);
+    ctx.translate(r*0.62,0);
+    ctx.rotate(Math.PI/2);
+    ctx.fillStyle=fg;
+    ctx.font=`bold 11px 'Orbitron',sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const label=`P${availableIdxs[i]+1}`;
+    ctx.fillText(label,0,0);
+    ctx.restore();
+  }
+
+  ctx.beginPath();ctx.arc(0,0,38,0,Math.PI*2);
+  ctx.fillStyle='rgba(4,3,15,0.95)';ctx.fill();
+  ctx.strokeStyle='rgba(0,212,255,0.4)';ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+
+  ctx.beginPath();ctx.arc(cx,cy,r+3,0,Math.PI*2);
+  ctx.strokeStyle='rgba(0,212,255,0.2)';ctx.lineWidth=2;ctx.stroke();
+}
+
+// ─── SPIN LOGIC ───────────────────────────────────────────────────────────
+function spin(){
+  if(spinning||availableIdxs.length===0||answered) return;
+  spinning=true;
+  answered=false;
+  document.getElementById('spin-btn').classList.add('spinning');
+  document.getElementById('question-card').style.display='none';
+  document.getElementById('q-placeholder').style.display='block';
+
+  const n=availableIdxs.length;
+  const targetSlice=Math.floor(Math.random()*n);
+  const slice=(Math.PI*2)/n;
+  const extraSpins = (3+Math.floor(Math.random()*3))*Math.PI*2;
+  const targetAngleInWheel = -(targetSlice*slice+slice/2);
+  const spinTo = extraSpins + targetAngleInWheel;
+  const startAngle = currentAngle;
+  const duration = 3500+Math.random()*1000;
+  const start=performance.now();
+
+  function animate(now){
+    const elapsed=now-start;
+    const t=Math.min(elapsed/duration,1);
+    const ease=1-Math.pow(1-t,4);
+    currentAngle=startAngle+spinTo*ease;
+    drawRoulette();
+    if(t<1){requestAnimationFrame(animate)}
+    else{
+      currentAngle=startAngle+spinTo;
+      currentAngle=((currentAngle%(Math.PI*2))+(Math.PI*2))%(Math.PI*2);
+      drawRoulette();
+      spinning=false;
+      document.getElementById('spin-btn').classList.remove('spinning');
+      showQuestion(targetSlice);
+    }
+  }
+  requestAnimationFrame(animate);
+  playSound('spin');
+}
+
+// ─── QUESTION DISPLAY ─────────────────────────────────────────────────────
+function showQuestion(sliceIdx){
+  const qIdx=availableIdxs[sliceIdx];
+  currentQuestion={qIdx,sliceIdx};
+  const q=QUESTIONS[qIdx];
+
+  document.getElementById('q-placeholder').style.display='none';
+  const card=document.getElementById('question-card');
+  card.style.display='block';
+
+  document.getElementById('q-number').textContent=`Pregunta ${answeredCount+1} de 10`;
+  document.getElementById('q-text').innerHTML=q.q;
+  const optsEl=document.getElementById('options-list');
+  optsEl.innerHTML='';
+  const letters=['A','B','C'];
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt-btn';
+    btn.innerHTML=`<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.addEventListener('click',()=>selectAnswer(i,btn));
+    optsEl.appendChild(btn);
+  });
+
+  const fb=document.getElementById('feedback-banner');
+  fb.className='feedback-banner';fb.textContent='';
+  document.getElementById('btn-next').classList.remove('show');
+  answered=false;
+}
+
+function selectAnswer(idx,btnEl){
+  if(answered) return;
+  answered=true;
+  const q=QUESTIONS[currentQuestion.qIdx];
+  const allBtns=document.querySelectorAll('.opt-btn');
+  allBtns.forEach(b=>b.disabled=true);
+
+  const fb=document.getElementById('feedback-banner');
+
+  if(idx===q.ans){
+    btnEl.classList.add('correct');
+    fb.className='feedback-banner correct show';
+    fb.innerHTML=`✅ <strong>¡Correcto!</strong> ${q.exp}`;
+    score+=10;correctCount++;
+    updateScore();
+    playSound('correct');
+  } else {
+    btnEl.classList.add('wrong');
+    allBtns[q.ans].classList.add('correct');
+    fb.className='feedback-banner wrong show';
+    fb.innerHTML=`❌ <strong>Incorrecto.</strong> La respuesta correcta era la opción ${['A','B','C'][q.ans]}. ${q.exp}`;
+    wrongCount++;
+    playSound('wrong');
+  }
+
+  document.getElementById('btn-next').classList.add('show');
+}
+
+function nextQuestion(){
+  availableIdxs.splice(currentQuestion.sliceIdx,1);
+  answeredCount++;
+  updateProgress();
+  drawRoulette();
+  answered=false;
+  currentQuestion=null;
+
+  if(availableIdxs.length===0){
+    setTimeout(showResults,600);
+  } else {
+    document.getElementById('question-card').style.display='none';
+    document.getElementById('q-placeholder').style.display='block';
+    document.getElementById('feedback-banner').className='feedback-banner';
+  }
+}
+
+// ─── UI UPDATES ───────────────────────────────────────────────────────────
+function updateScore(){
+  document.getElementById('live-score').textContent=`${score} pts`;
+}
+function updateProgress(){
+  const done=10-availableIdxs.length;
+  document.getElementById('progress-text').textContent=`${done} / 10 completadas`;
+  document.getElementById('progress-fill').style.width=`${done*10}%`;
+  document.getElementById('q-remain').textContent=availableIdxs.length;
+}
+
+// ─── RESULTS ─────────────────────────────────────────────────────────────
+function showResults(){
+  showScreen('result-screen');
+  const pct=Math.round((correctCount/10)*100);
+  document.getElementById('result-name').textContent=playerName;
+  document.getElementById('res-score').textContent=`${score} pts`;
+  document.getElementById('res-pct').textContent=`${pct}%`;
+  document.getElementById('res-correct').textContent=correctCount;
+  document.getElementById('res-wrong').textContent=wrongCount;
+
+  let trophy,title,msg;
+  if(pct>=90){trophy='🏆';title='¡Excelente, experto!';msg='Dominas los fundamentos de las memorias digitales a la perfección. Eres un verdadero arquitecto de sistemas digitales.';}
+  else if(pct>=70){trophy='🥇';title='¡Muy buen trabajo!';msg='Tienes una sólida comprensión de las memorias digitales. Sigue practicando y serás un maestro de la arquitectura digital.';}
+  else if(pct>=50){trophy='🥈';title='¡Buen esfuerzo!';msg='Vas por buen camino. Repasa los conceptos de clasificación de memorias y direccionamiento para mejorar aún más.';}
+  else{trophy='💡';title='¡Sigue adelante!';msg='Todo experto comenzó desde cero. Estudia los tipos de RAM, ROM y la estructura de memoria. ¡En el próximo intento lo lograrás!';}
+
+  document.getElementById('trophy-emoji').textContent=trophy;
+  document.getElementById('result-title').textContent=title;
+  document.getElementById('motivator-msg').textContent=msg;
+}
+
+// ─── SOUND ────────────────────────────────────────────────────────────────
+function playSound(type){
+  try{
+    const ctx2=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx2.createOscillator();
+    const gain=ctx2.createGain();
+    osc.connect(gain);gain.connect(ctx2.destination);
+    if(type==='spin'){osc.type='sine';osc.frequency.setValueAtTime(300,ctx2.currentTime);osc.frequency.exponentialRampToValueAtTime(800,ctx2.currentTime+0.3);gain.gain.setValueAtTime(0.2,ctx2.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,ctx2.currentTime+0.5);}
+    else if(type==='correct'){osc.type='sine';osc.frequency.setValueAtTime(440,ctx2.currentTime);osc.frequency.setValueAtTime(660,ctx2.currentTime+0.15);osc.frequency.setValueAtTime(880,ctx2.currentTime+0.3);gain.gain.setValueAtTime(0.2,ctx2.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,ctx2.currentTime+0.5);}
+    else if(type==='wrong'){osc.type='sawtooth';osc.frequency.setValueAtTime(300,ctx2.currentTime);osc.frequency.setValueAtTime(200,ctx2.currentTime+0.2);gain.gain.setValueAtTime(0.15,ctx2.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,ctx2.currentTime+0.4);}
+    osc.start();osc.stop(ctx2.currentTime+0.6);
+  }catch(e){}
+}
+
+// ─── SCREENS ─────────────────────────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showToast(msg,dur=2500){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+
+// ─── GAME INIT ────────────────────────────────────────────────────────────
+function startGame(){
+  playerName = 'Estudiante';
+  availableIdxs=[...Array(10).keys()];
+  answeredCount=0;score=0;correctCount=0;wrongCount=0;currentAngle=0;answered=false;currentQuestion=null;
+
+  document.getElementById('display-name').textContent=playerName;
+  document.getElementById('live-score').textContent='0 pts';
+  document.getElementById('progress-fill').style.width='0%';
+  document.getElementById('progress-text').textContent='0 / 10 completadas';
+  document.getElementById('q-remain').textContent='10';
+  document.getElementById('q-placeholder').style.display='block';
+  document.getElementById('question-card').style.display='none';
+
+  showScreen('game-screen');
+
+  canvas=document.getElementById('roulette-canvas');
+  ctx=canvas.getContext('2d');
+  const size=Math.min(canvas.parentElement.offsetWidth,340);
+  canvas.width=size;canvas.height=size;
+  drawRoulette();
+}
+
+function resetGame(){
+  showScreen('welcome-screen');
+}
+
+// ─── EVENTS ───────────────────────────────────────────────────────────────
+document.getElementById('btn-start').addEventListener('click',startGame);
+document.getElementById('spin-btn').addEventListener('click',()=>{
+  if(spinning){showToast('⏳ La ruleta está girando...');return;}
+  if(answered){showToast('👆 Primero continúa con la pregunta actual');return;}
+  spin();
+});
+document.getElementById('btn-next').addEventListener('click',nextQuestion);
+document.getElementById('btn-replay').addEventListener('click',resetGame);
+
+window.addEventListener('resize',()=>{
+  if(canvas){
+    const size=Math.min(canvas.parentElement.offsetWidth,340);
+    canvas.width=size;canvas.height=size;
+    drawRoulette();
+  }
+});
+</script>
+</body>
+</html>
