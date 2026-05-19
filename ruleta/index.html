@@ -69,6 +69,54 @@ html,body{min-height:100%;font-family:'Exo 2',sans-serif;background:var(--bg-dee
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
 }
 .welcome-sub{font-size:14px;color:var(--text-dim);margin-bottom:32px;line-height:1.6}
+
+/* Estilos para la selección de grupo */
+.group-selector{
+  margin-bottom:28px;
+  text-align:left;
+}
+.group-selector label{
+  display:block;
+  font-size:12px;
+  letter-spacing:1.5px;
+  color:var(--neon-blue);
+  font-family:'Orbitron',sans-serif;
+  margin-bottom:10px;
+  text-transform:uppercase;
+}
+.group-buttons{
+  display:flex;
+  gap:15px;
+  justify-content:center;
+  flex-wrap:wrap;
+}
+.group-btn{
+  flex:1;
+  min-width:70px;
+  padding:12px 20px;
+  background:rgba(0,212,255,0.05);
+  border:1px solid rgba(0,212,255,0.25);
+  border-radius:12px;
+  font-family:'Orbitron',sans-serif;
+  font-size:16px;
+  font-weight:700;
+  color:var(--text-dim);
+  cursor:pointer;
+  transition:all 0.3s;
+  text-align:center;
+}
+.group-btn:hover{
+  background:rgba(0,212,255,0.15);
+  border-color:var(--neon-blue);
+  color:var(--neon-blue);
+}
+.group-btn.selected{
+  background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
+  border-color:transparent;
+  color:#fff;
+  box-shadow:0 0 20px rgba(0,212,255,0.3);
+}
+
 .btn-start{
   width:100%;padding:16px;
   background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple));
@@ -363,6 +411,18 @@ html,body{min-height:100%;font-family:'Exo 2',sans-serif;background:var(--bg-dee
     <div class="chip-label">🎓 Grupo 3 · Arquitectura de Computadores</div>
     <h1 class="welcome-title">Ruleta de<br>Memorias Digitales</h1>
     <p class="welcome-sub">Pon a prueba tus conocimientos sobre memorias digitales, clasificación RAM/ROM, direccionamiento y más. ¡10 preguntas, un solo intento cada una!</p>
+    
+    <!-- SELECTOR DE GRUPO: Grupos 1, 2, 4, 5 -->
+    <div class="group-selector">
+      <label>🎮 Selecciona tu grupo</label>
+      <div class="group-buttons">
+        <div class="group-btn" data-group="1">Grupo 1</div>
+        <div class="group-btn" data-group="2">Grupo 2</div>
+        <div class="group-btn" data-group="4">Grupo 4</div>
+        <div class="group-btn" data-group="5">Grupo 5</div>
+      </div>
+    </div>
+    
     <button class="btn-start" id="btn-start">⚡ Iniciar Juego</button>
   </div>
 </div>
@@ -449,7 +509,7 @@ html,body{min-height:100%;font-family:'Exo 2',sans-serif;background:var(--bg-dee
 </div>
 
 <script>
-// ==================== PREGUNTAS CORREGIDAS - RESPUESTAS MEZCLADAS (A, B, C) ====================
+// ==================== PREGUNTAS (SIN MODIFICAR) ====================
 const QUESTIONS = [
   {
     q: "¿Cuál es la función principal de una memoria digital en un computador?",
@@ -458,7 +518,7 @@ const QUESTIONS = [
       "Procesar datos matemáticos y lógicos",
       "Mostrar información en la pantalla del usuario"
     ],
-    ans: 0,  // Respuesta A
+    ans: 0,
     exp: "La memoria digital almacena datos en formato binario (0s y 1s) y permite al procesador acceder a ellos cuando los necesita."
   },
   {
@@ -468,7 +528,7 @@ const QUESTIONS = [
       "La RAM es más rápida que los registros y tiene mayor capacidad",
       "Los registros son memorias permanentes y la RAM es volátil"
     ],
-    ans: 0,  // Respuesta A
+    ans: 0,
     exp: "Los registros están dentro del CPU y son ultrarrápidos pero muy pequeños (pocos bytes). La RAM tiene mucha más capacidad pero mayor tiempo de acceso."
   },
   {
@@ -478,7 +538,7 @@ const QUESTIONS = [
       "Es más rápida que la DRAM y no necesita refresco periódico",
       "Es volátil y solo se puede escribir una vez"
     ],
-    ans: 1,  // Respuesta B (cambiada)
+    ans: 1,
     exp: "SRAM (Static RAM) es más rápida que DRAM, no necesita refresco porque usa flip-flops, pero es más cara. Se usa en cachés del CPU."
   },
   {
@@ -488,7 +548,7 @@ const QUESTIONS = [
       "Es no volátil y generalmente solo se puede leer",
       "Es ultrarrápida y se usa como memoria principal del sistema"
     ],
-    ans: 1,  // Respuesta B
+    ans: 1,
     exp: "ROM significa Read Only Memory (Memoria de Solo Lectura). Es no volátil, conserva los datos al apagar el equipo, y normalmente solo se puede leer."
   },
   {
@@ -498,7 +558,7 @@ const QUESTIONS = [
       "Memoria de solo lectura que no puede modificarse nunca",
       "Memoria no volátil que permite borrado y escritura eléctrica, usada en USBs y SSDs"
     ],
-    ans: 2,  // Respuesta C (cambiada)
+    ans: 2,
     exp: "Flash es no volátil (mantiene datos sin energía), permite reescritura eléctrica y se usa en memorias USB, tarjetas SD y discos SSD."
   },
   {
@@ -508,7 +568,7 @@ const QUESTIONS = [
       "La cantidad total de bytes que puede almacenar la memoria",
       "El tiempo que tarda en responder a una petición de lectura"
     ],
-    ans: 0,  // Respuesta A
+    ans: 0,
     exp: "El ancho de palabra indica cuántos bits se transfieren en cada acceso. Por ejemplo, una memoria de 8 bits entrega 1 byte por operación."
   },
   {
@@ -518,7 +578,7 @@ const QUESTIONS = [
       "256 posiciones (2⁸ = 256)",
       "64 posiciones"
     ],
-    ans: 1,  // Respuesta B
+    ans: 1,
     exp: "Con N bits de dirección puedes direccionar 2ᴺ posiciones. Con 8 bits: 2⁸ = 256 posiciones de memoria distintas."
   },
   {
@@ -528,7 +588,7 @@ const QUESTIONS = [
       "Especifica qué posición de memoria se quiere leer o escribir",
       "Lleva la corriente eléctrica para alimentar la memoria"
     ],
-    ans: 1,  // Respuesta B
+    ans: 1,
     exp: "El bus de direcciones lleva la dirección de la celda de memoria que el procesador quiere acceder. La memoria selecciona esa posición."
   },
   {
@@ -538,7 +598,7 @@ const QUESTIONS = [
       "256 posiciones, cada una de 8 bits (256 bytes en total)",
       "Una memoria ROM de 256 bytes que no se puede escribir"
     ],
-    ans: 1,  // Respuesta B
+    ans: 1,
     exp: "[7:0] son 8 bits por posición, y [0:255] son 256 posiciones. Total: 256 × 8 bits = 256 bytes de memoria RAM."
   },
   {
@@ -548,12 +608,13 @@ const QUESTIONS = [
       "Capacidad (bits) = 2ᴺ + W",
       "Capacidad (bits) = 2ᴺ × W"
     ],
-    ans: 2,  // Respuesta C
+    ans: 2,
     exp: "Primero calculas cuántas posiciones hay (2ᴺ) y las multiplicas por el ancho de palabra (bits por posición). Ejemplo: 10 bits + ancho 8 = 1024 × 8 = 8192 bits."
   }
 ];
 
 // ─── STATE ───────────────────────────────────────────────────────────────
+let selectedGroup = null;
 let playerName = 'Estudiante';
 let availableIdxs = [];
 let answeredCount = 0;
@@ -757,7 +818,7 @@ function updateProgress(){
 function showResults(){
   showScreen('result-screen');
   const pct=Math.round((correctCount/10)*100);
-  document.getElementById('result-name').textContent=playerName;
+  document.getElementById('result-name').textContent = `${playerName} (Grupo ${selectedGroup})`;
   document.getElementById('res-score').textContent=`${score} pts`;
   document.getElementById('res-pct').textContent=`${pct}%`;
   document.getElementById('res-correct').textContent=correctCount;
@@ -802,7 +863,12 @@ function showToast(msg,dur=2500){
 
 // ─── GAME INIT ────────────────────────────────────────────────────────────
 function startGame(){
-  playerName = 'Estudiante';
+  if(!selectedGroup){
+    showToast('⚠️ Por favor selecciona el número de grupo');
+    return;
+  }
+  
+  playerName = `Grupo ${selectedGroup}`;
   availableIdxs=[...Array(10).keys()];
   answeredCount=0;score=0;correctCount=0;wrongCount=0;currentAngle=0;answered=false;currentQuestion=null;
 
@@ -824,10 +890,24 @@ function startGame(){
 }
 
 function resetGame(){
+  selectedGroup = null;
+  document.querySelectorAll('.group-btn').forEach(btn => {
+    btn.classList.remove('selected');
+  });
   showScreen('welcome-screen');
 }
 
-// ─── EVENTS ───────────────────────────────────────────────────────────────
+// ─── EVENTOS PARA SELECCIÓN DE GRUPO ─────────────────────────────────────
+document.querySelectorAll('.group-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedGroup = parseInt(btn.getAttribute('data-group'));
+    showToast(`✅ Grupo ${selectedGroup} seleccionado`);
+  });
+});
+
+// ─── EVENTOS ───────────────────────────────────────────────────────────────
 document.getElementById('btn-start').addEventListener('click',startGame);
 document.getElementById('spin-btn').addEventListener('click',()=>{
   if(spinning){showToast('⏳ La ruleta está girando...');return;}
